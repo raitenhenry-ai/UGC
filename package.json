@@ -1,0 +1,20 @@
+{
+  "name": "ugc-studio",
+  "version": "1.0.0",
+  "description": "UGC Studio: paste a product URL, get an AI-generated UGC video, auto-posted to all your connected social accounts.",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.10.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "pg": "^8.22.0"
+  }
+}
