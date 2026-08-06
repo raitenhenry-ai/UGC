@@ -10,6 +10,10 @@ export function isConfigured() {
   return Boolean(config.instagram.clientId && config.instagram.clientSecret);
 }
 
+// Long-lived Instagram tokens are extended with the access token itself - no
+// refresh_token is ever issued, so freshAccount() must not skip them.
+export const refreshesWithAccessToken = true;
+
 function redirectUri() {
   return `${config.baseUrl}/auth/instagram/callback`;
 }

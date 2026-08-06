@@ -22,14 +22,10 @@ router.get("/:platform", async (req, res) => {
   if (!platform.isConfigured()) {
     return res.status(400).send(`${name} API credentials are not set - see .env.example`);
   }
-  const count = Number((await q1("SELECT COUNT(*) AS n FROM accounts WHERE platform = ?", [name])).n);
-  if (count >= config.maxAccountsPerPlatform) {
-    return res.redirect(
-      `/accounts.html?connect_error=${encodeURIComponent(
-        `Limit of ${config.maxAccountsPerPlatform} ${name} accounts reached - disconnect one first`
-      )}`
-    );
-  }
+  // The per-platform cap is enforced in the callback, not here: re-authorizing
+  // an account that is already linked refreshes it in place without consuming
+  // a slot, and blocking up front would make a full set of accounts
+  // impossible to reconnect once their tokens expire.
 
   // X uses OAuth 2.0 PKCE: stash the verifier with the state.
   const extras = {};
@@ -72,37 +68,37 @@ router.get("/:platform/callback", async (req, res) => {
     const result = await platform.handleCallback(code, stateCheck.data || {});
     const incoming = result.accounts || [result];
 
-    const upsertSql =
-      `INSERT INTO accounts (platform, access_token, refresh_token, expires_at, external_id, display_name, connected_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT (platform, external_id) DO UPDATE SET
-         access_token = excluded.access_token,
-         refresh_token = COALESCE(excluded.refresh_token, accounts.refresh_token),
-         expires_at = excluded.expires_at,
-         display_name = excluded.display_name,
-         connected_at = excluded.connected_at`;
-
     let added = 0;
     for (const account of incoming) {
       // Reconnecting an already-linked account refreshes it in place and
       // does not consume a slot; new accounts respect the per-platform cap.
+      //
+      // A platform whose profile lookup failed hands back no externalId. SQL
+      // unique indexes treat NULLs as distinct, so an ON CONFLICT upsert would
+      // insert a fresh row on every reconnect and silently eat the cap - match
+      // the existing unidentified row for the platform explicitly instead.
       const existing = account.externalId
         ? await q1("SELECT id FROM accounts WHERE platform = ? AND external_id = ?",
             [name, account.externalId])
-        : null;
-      if (!existing) {
+        : await q1("SELECT id FROM accounts WHERE platform = ? AND external_id IS NULL", [name]);
+
+      if (existing) {
+        await dbRun(
+          `UPDATE accounts SET access_token = ?, refresh_token = COALESCE(?, refresh_token),
+             expires_at = ?, display_name = ?, connected_at = ? WHERE id = ?`,
+          [account.accessToken, account.refreshToken, account.expiresAt,
+           account.displayName, Date.now(), existing.id]
+        );
+      } else {
         const count = Number((await q1("SELECT COUNT(*) AS n FROM accounts WHERE platform = ?", [name])).n);
         if (count >= config.maxAccountsPerPlatform) continue;
+        await dbRun(
+          `INSERT INTO accounts (platform, access_token, refresh_token, expires_at,
+             external_id, display_name, connected_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [name, account.accessToken, account.refreshToken, account.expiresAt,
+           account.externalId, account.displayName, Date.now()]
+        );
       }
-      await dbRun(upsertSql, [
-        name,
-        account.accessToken,
-        account.refreshToken,
-        account.expiresAt,
-        account.externalId,
-        account.displayName,
-        Date.now(),
-      ]);
       added++;
     }
 
@@ -121,7 +117,10 @@ router.get("/:platform/callback", async (req, res) => {
 });
 
 router.post("/accounts/:id/disconnect", async (req, res) => {
+  const account = await q1("SELECT platform, display_name FROM accounts WHERE id = ?", [req.params.id]);
+  if (!account) return res.status(404).json({ error: "Account not found" });
   await dbRun("DELETE FROM accounts WHERE id = ?", [req.params.id]);
+  console.log(`[auth] disconnected ${account.platform}/${account.display_name}`);
   res.json({ ok: true });
 });
 

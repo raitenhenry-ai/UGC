@@ -1,7 +1,7 @@
 import { Router } from "express";
 import config from "../config.js";
 import { q, q1, run as dbRun } from "../db.js";
-import { platforms } from "../accounts.js";
+import { platforms, canRefresh } from "../accounts.js";
 import { postUrl } from "../postUrl.js";
 import { toneOptions, styleOptions } from "../ugc/script.js";
 import { heygenConfigured } from "../ugc/heygen.js";
@@ -92,15 +92,35 @@ router.get("/overview", wrap(async (req, res) => {
   });
 }));
 
+// A connection is only "ok" if its token is still good, or the platform can
+// mint a new one on its own. Anything else needs the operator to reconnect,
+// so say so on the Accounts page instead of failing at post time.
+const EXPIRY_WARNING_MS = 7 * 24 * 3600 * 1000;
+
+function accountHealth(row) {
+  const expiresAt = row.expires_at ? Number(row.expires_at) : null;
+  const autoRenews = canRefresh(row);
+  if (!expiresAt || autoRenews) return { status: "ok", expiresAt, autoRenews };
+  if (expiresAt <= Date.now()) return { status: "expired", expiresAt, autoRenews };
+  if (expiresAt - Date.now() <= EXPIRY_WARNING_MS) {
+    return { status: "expiring", expiresAt, autoRenews };
+  }
+  return { status: "ok", expiresAt, autoRenews };
+}
+
 // Accounts page data: per-platform config state + connected accounts.
 router.get("/accounts", wrap(async (req, res) => {
-  const rows = await q("SELECT id, platform, display_name, connected_at FROM accounts ORDER BY platform, id");
+  const rows = await q(
+    `SELECT id, platform, display_name, connected_at, expires_at, refresh_token
+     FROM accounts ORDER BY platform, id`
+  );
   const byPlatform = Object.fromEntries(PLATFORM_KEYS.map((k) => [k, []]));
   for (const a of rows) {
     byPlatform[a.platform]?.push({
       id: a.id,
       displayName: a.display_name,
       connectedAt: Number(a.connected_at),
+      ...accountHealth(a),
     });
   }
   res.json({

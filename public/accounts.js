@@ -21,14 +21,27 @@ async function load() {
   const data = await api("/api/accounts");
   $("#platforms").innerHTML = Object.entries(PLATFORMS).map(([key, [label, brand]]) => {
     const info = data.platforms[key] || { configured: false, accounts: [] };
-    const rows = info.accounts.map((a) => `
+    const rows = info.accounts.map((a) => {
+      const health = a.status === "expired"
+        ? `<span class="acct-badge err" title="Reconnect this account to keep posting">${icons.alert} Reconnect needed</span>`
+        : a.status === "expiring"
+          ? `<span class="acct-badge warn" title="Token expires ${fmtDay(a.expiresAt)}">${icons.clock} Expiring soon</span>`
+          : "";
+      const reconnect = a.status === "expired" || a.status === "expiring"
+        ? `<a class="mini-btn" href="/auth/${key}" title="Reconnect">${icons.retry} Reconnect</a>`
+        : "";
+      return `
       <div class="top-row">
         <div class="top-meta">
-          <div class="top-name"><span class="t">${esc(a.displayName || "(unnamed)")}</span></div>
+          <div class="top-name"><span class="t">${esc(a.displayName || "(unnamed)")}</span>${health}</div>
           <div class="top-sub">connected ${fmtDay(a.connectedAt)}</div>
         </div>
-        <button class="mini-btn danger" data-disconnect="${a.id}">${icons.trash} Disconnect</button>
-      </div>`).join("");
+        <div style="display:flex;gap:6px">
+          ${reconnect}
+          <button class="mini-btn danger" data-disconnect="${a.id}">${icons.trash} Disconnect</button>
+        </div>
+      </div>`;
+    }).join("");
 
     return `<div class="plat-section" style="border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px">
       <div class="plat-header" style="margin-bottom:${info.accounts.length ? "6px" : "0"}">

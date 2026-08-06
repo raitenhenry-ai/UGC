@@ -153,6 +153,7 @@ export async function postJob(jobId, { onlyFailed = false } = {}) {
   const ctx = {
     filePath,
     publicUrl,
+    productUrl: job.product_url,
     title: `${script.hook || product.name || "New find"} #Shorts`.slice(0, 100),
     caption,
     description: caption,
