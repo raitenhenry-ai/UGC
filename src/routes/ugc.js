@@ -5,6 +5,7 @@ import { platforms, canRefresh } from "../accounts.js";
 import { postUrl } from "../postUrl.js";
 import { toneOptions, styleOptions } from "../ugc/script.js";
 import { heygenConfigured } from "../ugc/heygen.js";
+import { creatifyConfigured } from "../ugc/creatify.js";
 import {
   enqueueUgcJob, postJob, pickProvider, ugcQueueLength, deleteJobFiles,
 } from "../ugc/pipeline.js";
@@ -75,6 +76,7 @@ router.get("/overview", wrap(async (req, res) => {
     ),
     generator: {
       provider: pickProvider(),
+      creatifyConfigured: creatifyConfigured(),
       heygenConfigured: heygenConfigured(),
       openaiConfigured: Boolean(config.openaiApiKey),
       tones: toneOptions(),
@@ -150,7 +152,7 @@ router.post("/jobs", wrap(async (req, res) => {
     tone: toneOptions().includes(req.body.tone) ? req.body.tone : "casual",
     style: styleOptions().includes(req.body.style) ? req.body.style : "product_pov",
     platforms: wanted,
-    provider: ["heygen", "local", "auto"].includes(req.body.provider) ? req.body.provider : undefined,
+    provider: ["creatify", "heygen", "local", "auto"].includes(req.body.provider) ? req.body.provider : undefined,
     voice: typeof req.body.voice === "string" ? req.body.voice.slice(0, 40) : undefined,
   };
   const autoPost = req.body.autoPost === false ? 0 : 1;

@@ -6,6 +6,9 @@ import { platforms, freshAccount } from "../accounts.js";
 import { scrapeProduct, downloadImages } from "./scrape.js";
 import { generateScript, captionText, spokenText } from "./script.js";
 import { heygenConfigured, startAvatarVideo, waitAndDownload } from "./heygen.js";
+import {
+  creatifyConfigured, startLinkVideo, waitAndDownload as waitAndDownloadCreatify,
+} from "./creatify.js";
 import { renderLocalVideo } from "./render.js";
 
 // UGC job lifecycle:
@@ -57,9 +60,13 @@ async function setJob(id, fields) {
 
 export function pickProvider(settings = {}) {
   const wanted = settings.provider || config.ugc.provider;
+  if (wanted === "creatify") return "creatify";
   if (wanted === "heygen") return "heygen";
   if (wanted === "local") return "local";
-  return heygenConfigured() ? "heygen" : "local";
+  // auto: prefer the richest generator whose credentials are configured.
+  if (creatifyConfigured()) return "creatify";
+  if (heygenConfigured()) return "heygen";
+  return "local";
 }
 
 async function processJob(jobId) {
@@ -99,7 +106,11 @@ async function processJob(jobId) {
     const filename = `ugc-job${job.id}.mp4`;
     const outputPath = path.join(config.ugcDir, filename);
 
-    if (provider === "heygen") {
+    if (provider === "creatify") {
+      const taskId = await startLinkVideo({ productUrl: job.product_url, script, settings });
+      console.log(`[ugc] job ${job.id}: Creatify render started (${taskId})`);
+      await waitAndDownloadCreatify(taskId, outputPath);
+    } else if (provider === "heygen") {
       const videoId = await startAvatarVideo({ text: spokenText(script), settings });
       console.log(`[ugc] job ${job.id}: HeyGen render started (${videoId})`);
       await waitAndDownload(videoId, outputPath);

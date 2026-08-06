@@ -41,10 +41,26 @@ const config = {
   videoPreset: process.env.VIDEO_PRESET || "superfast",
   normalizeAudio: (process.env.NORMALIZE_AUDIO || "true").toLowerCase() !== "false",
 
-  // UGC generation: "heygen" uses the HeyGen avatar API; anything else (or
-  // no key) falls back to the built-in ffmpeg renderer with an AI voiceover.
+  // UGC generation provider (UGC_PROVIDER): "creatify" uses Creatify's
+  // Link-to-Video API (scrapes the URL and renders a finished ad), "heygen"
+  // renders our script onto a HeyGen avatar, "local" uses the built-in ffmpeg
+  // renderer with an AI voiceover. "auto" prefers Creatify, then HeyGen, then
+  // the local renderer, based on which credentials are set.
   ugc: {
-    provider: env("UGC_PROVIDER", "auto"), // auto | heygen | local
+    provider: env("UGC_PROVIDER", "auto"), // auto | creatify | heygen | local
+
+    // Creatify Link-to-Video.
+    creatifyApiId: env("CREATIFY_API_ID"),
+    creatifyApiKey: env("CREATIFY_API_KEY"),
+    creatifyAspectRatio: env("CREATIFY_ASPECT_RATIO", "9x16"), // 9x16 | 1x1 | 16x9
+    creatifyVideoLength: Number(process.env.CREATIFY_VIDEO_LENGTH || 30),
+    creatifyLanguage: env("CREATIFY_LANGUAGE", "en"),
+    creatifyScriptStyle: env("CREATIFY_SCRIPT_STYLE"), // empty = Creatify default
+    creatifyVisualStyle: env("CREATIFY_VISUAL_STYLE"), // empty = Creatify default
+    creatifyAvatarId: env("CREATIFY_AVATAR_ID"),
+    creatifyVoiceId: env("CREATIFY_VOICE_ID"),
+    creatifyUseScript: (process.env.CREATIFY_USE_SCRIPT || "false").toLowerCase() === "true",
+
     heygenApiKey: env("HEYGEN_API_KEY"),
     heygenAvatarId: env("HEYGEN_AVATAR_ID", "Daisy-inskirt-20220818"),
     heygenVoiceId: env("HEYGEN_VOICE_ID", "2d5b0e6cf36f460aa7fc47e3eee4ba54"),

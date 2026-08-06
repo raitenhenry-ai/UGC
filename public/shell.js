@@ -390,9 +390,11 @@ export function openCreateModal(styleKey) {
         setTimeout(() => pick.classList.toggle("on", input.checked));
       });
       const gen = overview.generator;
-      $("#gen-hint").innerHTML = gen.heygenConfigured
-        ? `Generator: <b>HeyGen avatar</b> — a talking-creator video rendered from the script.`
-        : `Generator: <b>built-in renderer</b> — product images + captions${gen.openaiConfigured ? " with an AI voiceover" : ""}.`;
+      $("#gen-hint").innerHTML = gen.creatifyConfigured
+        ? `Generator: <b>Creatify</b> — an AI UGC ad generated straight from the product URL.`
+        : gen.heygenConfigured
+          ? `Generator: <b>HeyGen avatar</b> — a talking-creator video rendered from the script.`
+          : `Generator: <b>built-in renderer</b> — product images + captions${gen.openaiConfigured ? " with an AI voiceover" : ""}.`;
     }).catch(() => {});
   }
 }
