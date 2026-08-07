@@ -113,7 +113,7 @@ async function pickBoard(account) {
   return created.id;
 }
 
-export async function uploadClip(account, { filePath, title, caption }) {
+export async function uploadClip(account, { filePath, title, caption, productUrl }) {
   const boardId = await pickBoard(account);
 
   // 1) Register the upload, 2) push the file to the returned S3 form,
@@ -148,7 +148,9 @@ export async function uploadClip(account, { filePath, title, caption }) {
       board_id: boardId,
       title: (title || "").replace(/#\S+/g, "").trim().slice(0, 100),
       description: (caption || "").slice(0, 780),
-      link: `https://${config.siteDomain.replace(/^https?:\/\//, "")}`,
+      // Pins need a destination link: send people to the product the video
+      // is about, falling back to this deployment when the job has no URL.
+      link: productUrl || config.baseUrl,
       media_source: { source_type: "video_id", media_id: media.media_id },
     }),
   });

@@ -1,5 +1,10 @@
 # UGC Studio
 
+> This backend also powers **Postfin**, where it is wired to the Postfin
+> dashboard, content calendar and analytics UI, with scheduled publishing and
+> a metrics collector layered on top. See the `NEW-Postfin` repository.
+
+
 Paste a **product URL** → the studio scrapes the product (name, description,
 price, images), writes a UGC-style script with AI, **generates a vertical
 video**, and **auto-posts it** to every connected social account: TikTok,

@@ -156,6 +156,8 @@ export async function postJob(jobId, { onlyFailed = false } = {}) {
     title: `${script.hook || product.name || "New find"} #Shorts`.slice(0, 100),
     caption,
     description: caption,
+    // Pinterest pins carry a destination link back to the product page.
+    productUrl: job.product_url,
   };
 
   let posted = 0, failed = 0, skipped = 0;
