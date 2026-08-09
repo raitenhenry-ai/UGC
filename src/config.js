@@ -50,7 +50,21 @@ const config = {
     heygenVoiceId: env("HEYGEN_VOICE_ID", "2d5b0e6cf36f460aa7fc47e3eee4ba54"),
     ttsModel: env("UGC_TTS_MODEL", "gpt-4o-mini-tts"),
     ttsVoice: env("UGC_TTS_VOICE", "nova"),
-    videoSeconds: Number(process.env.UGC_VIDEO_SECONDS || 24),
+    // Creators talk slightly fast; a flat read is the giveaway of AI video.
+    ttsSpeed: Number(process.env.UGC_TTS_SPEED || 1.05),
+
+    // Built-in renderer look and feel. Length is not set here: the video
+    // runs exactly as long as the script takes to say.
+    fps: Number(process.env.UGC_FPS || 30),
+    transitionSeconds: Number(process.env.UGC_TRANSITION_SECONDS || 0.32),
+    accentColor: env("UGC_ACCENT_COLOR", "0xFFD84D"),
+    // Word-level caption timing transcribes the voiceover we just made;
+    // set UGC_WORD_TIMINGS=false to save the (small) extra API call.
+    wordTimings: (process.env.UGC_WORD_TIMINGS || "true").toLowerCase() !== "false",
+    transcribeModel: env("UGC_TRANSCRIBE_MODEL", "whisper-1"),
+    // Optional music bed: a file path, or drop tracks into assets/music.
+    musicPath: env("UGC_MUSIC_PATH"),
+    musicVolume: Number(process.env.UGC_MUSIC_VOLUME || 0.1),
   },
 
   dataDir: path.join(rootDir, "data"),

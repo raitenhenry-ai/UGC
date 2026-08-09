@@ -12,6 +12,8 @@ RUN npm ci --omit=dev
 
 COPY src ./src
 COPY public ./public
+# Optional music beds for the built-in renderer (empty by default).
+COPY assets ./assets
 
 ENV NODE_ENV=production
 EXPOSE 3000

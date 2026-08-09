@@ -49,11 +49,19 @@ export async function generateScript(product, settings = {}) {
           content:
             "You write scripts for short UGC-style product videos (TikTok/Reels/Shorts), " +
             "spoken by a single creator holding or showing the product. " +
+            "The script is read aloud and burned in as captions a couple of words at a " +
+            "time, so every line must sound like speech: contractions, plain words, no " +
+            "marketing voice, no lists, no symbols or abbreviations that read badly out " +
+            "loud. Write numbers as digits. " +
             'Reply with JSON only: {"hook": string, "scenes": [{"text": string}], ' +
             '"cta": string, "caption": string, "hashtags": string[]}. ' +
-            "hook: a scroll-stopping first line, max 12 words, no hashtags. " +
-            "scenes: 3-4 short spoken lines (max 20 words each) covering what the product is, " +
-            "the standout benefit, and a personal touch - natural spoken language, no emoji. " +
+            "hook: the first line, max 12 words, no hashtags. Open on a specific concrete " +
+            "claim, a result, or a mild contrarian take that leaves a question open. " +
+            'Never open with a greeting, "Introducing", "Are you tired of", or a ' +
+            "rhetorical question about a problem. " +
+            "scenes: 3-4 spoken lines, max 16 words each, moving problem -> what it is -> " +
+            "the one standout benefit -> a specific personal detail that proves you used it. " +
+            "One idea per line, no emoji. " +
             "cta: one closing spoken line telling viewers where to get it. " +
             "caption: 1-2 sentences for the post text, may include 1-2 emoji. " +
             "hashtags: 6-10 lowercase hashtags starting with #, mixing product-specific and " +

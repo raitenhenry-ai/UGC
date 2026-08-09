@@ -104,8 +104,13 @@ async function processJob(jobId) {
       console.log(`[ugc] job ${job.id}: HeyGen render started (${videoId})`);
       await waitAndDownload(videoId, outputPath);
     } else {
-      const images = await downloadImages(product.images, path.join(workDir, "images"));
-      await renderLocalVideo({ script, images, workDir, outputPath, settings });
+      // One image per spoken line where the page has that many, so scenes
+      // cut to a new shot instead of re-showing the same photo.
+      const sceneCount = 2 + (script.scenes?.length || 0);
+      const images = await downloadImages(
+        product.images, path.join(workDir, "images"), Math.max(3, sceneCount)
+      );
+      await renderLocalVideo({ script, images, product, workDir, outputPath, settings });
     }
     await setJob(job.id, { status: "ready", video_filename: filename });
     console.log(`[ugc] job ${job.id}: video ready (${provider})`);
